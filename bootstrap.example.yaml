@@ -1,0 +1,57 @@
+# ==============================================================================
+# Sharizilla-NatNet 全栈一键编排清单模板 (bootstrap.example.yaml)
+# 复制为 `bootstrap.yaml` 并填好自己的机器参数后，执行一行命令即可全自动通关：
+#   python natnet.py bootstrap --show-secrets
+# ==============================================================================
+
+cloudflare:
+  # 若已在 .env 中填写 CF_API_TOKEN 与 CF_PORTAL_ROOT_DOMAIN，此处可留空省略
+  api_token: ""
+  root_domain: "example.com"
+  portal_hostname: ""          # 留空默认使用 sub.example.com
+  skip_waf: false              # 若 API Token 未勾选 Zone WAF 权限，可设为 true
+
+narwhal:
+  # 仅当下方 nodes 中使用了 provider: narwhal 时需要（也可直接配在 .env）
+  api_key: ""
+
+# 可选：额外添加的亲友一人一密白名单用户（系统会自动生成初始“管理员 (Admin)”账号）
+users:
+  - "手机备用号"
+  # - name: "朋友小王"
+  #   token: ""                # 留空自动生成 16 位高熵防爆破短 Token
+
+# 数据面节点列表（支持混用 独角鲸云 API 模式 与 任意第三方 SSH NAT / 普通 VPS 模式！）
+nodes:
+  # --- 示例 A：亚太直连入口机（以独角鲸云 API 自动模式为例，自动申请 10 个离散 UDP 跳跃端口） ---
+  - provider: narwhal
+    vm_id: "00000000-0000-0000-0000-000000000001"
+    label: "🇯🇵 日本"
+    enable_vless_exit: false   # 纯大陆直连入口无需开启 TCP
+
+  # --- 示例 B：海外廉价原生解锁落地机（以任意普通 SSH NAT 容器 / 独立 VPS 为例，免云厂商 API） ---
+  - provider: ssh
+    label: "🇺🇸 美南"
+    region: "US"
+    host: "198.51.100.20"      # 商家面板提供的公网入口 IP 或域名
+    ssh_port: 41022            # 外网 SSH 端口（独立 IP VPS 填 22）
+    ssh_user: "root"
+    password: "your_ssh_root_password"   # 若本机 ~/.ssh/id_ed25519 已免密可留空
+    udp_ports: "41001-41010"   # 商家分配的可用外网 UDP 端口段或逗号列表
+    # guest_hy2_port: 8443     # 仅当商家面板把上述多个外网端口 DNAT 到容器单端口时取消注释；1:1 同端口段 NAT 请保持注释！
+    enable_vless_exit: true    # 作为海外链式中转落地机开启 VLESS-Reality 引擎
+    vless_port: 41020          # 商家分配的 1 个可用外网 TCP 端口（用于海外入口机中转连接）
+    # container_port: 443      # 若外网 vless_port 映射到容器内部 443 则填写；1:1 同端口 NAT 请保持注释！
+    client_down_limit: 60
+
+# 可选：跨国链式中转拓扑（让大陆流量经由“亚太优化入口机”在海外高速拉起“廉价原生落地机”）
+chains:
+  - entry: "日本"
+    exit: "美南"
+    proto: "vless"             # 默认推荐 vless (单层拥塞控制零叠加)
+    title: "🇺🇸 美南-中转"
+
+  - entry: "日本"
+    exit: "美南"
+    proto: "hy2"               # 可选增加一条纯 UDP 链式热备（免疫宿主机 TCP 转发偶发故障）
+    title: "🇺🇸 美南-UDP中转"

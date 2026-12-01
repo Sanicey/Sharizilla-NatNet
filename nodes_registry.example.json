@@ -1,0 +1,10 @@
+{
+  "admin_key": "GENERATED_BY_NATNET_INIT",
+  "whitelist": {
+    "EXAMPLE_TOKEN_16C": "管理员 (Admin)"
+  },
+  "vms": {},
+  "nodes": [],
+  "accounts": {},
+  "relay_pools": {}
+}

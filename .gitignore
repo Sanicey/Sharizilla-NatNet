@@ -1,0 +1,23 @@
+# Sensitive runtime credentials & live node state (NEVER COMMIT)
+.env
+*.env
+!.env.example
+secrets.env
+nodes_registry.json
+bootstrap.yaml
+zero_trust_credentials.json
+
+# Binary cache & Python artifacts
+cache/
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# OS / IDE clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.tmp.*

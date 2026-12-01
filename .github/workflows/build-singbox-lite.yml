@@ -1,0 +1,141 @@
+name: Build Minimal Server sing-box
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Upstream SagerNet/sing-box git tag (e.g. v1.14.6)"
+        required: true
+        default: "v1.14.6"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout upstream SagerNet/sing-box
+        uses: actions/checkout@v4
+        with:
+          repository: SagerNet/sing-box
+          ref: ${{ inputs.version || 'v1.14.6' }}
+          fetch-depth: 1
+
+      - name: Setup Go from go.mod
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build static minimal linux/amd64 & linux/arm64 binaries
+        env:
+          VER: ${{ inputs.version || 'v1.14.6' }}
+        run: |
+          set -euo pipefail
+          CLEAN_VER="${VER#v}"
+          TAGS="with_quic,with_utls,with_wireguard,with_v2ray_api"
+          LDFLAGS="-s -w -buildid= -X github.com/sagernet/sing-box/constant.Version=${CLEAN_VER}"
+
+          for ARCH in amd64 arm64; do
+            mkdir -p "dist/${ARCH}"
+            CGO_ENABLED=0 GOOS=linux GOARCH="${ARCH}" go build \
+              -v -trimpath \
+              -tags "${TAGS}" \
+              -ldflags "${LDFLAGS}" \
+              -o "dist/${ARCH}/sing-box" ./cmd/sing-box
+            ls -lh "dist/${ARCH}/sing-box"
+          done
+
+          ./dist/amd64/sing-box version
+          ./dist/amd64/sing-box version | grep -q "with_v2ray_api"
+          ./dist/amd64/sing-box version | grep -q "with_quic"
+          ./dist/amd64/sing-box version | grep -q "with_utls"
+          ./dist/amd64/sing-box version | grep -q "with_wireguard"
+
+      - name: Smoke test v2ray_api gRPC QueryStats over HTTP/2
+        run: |
+          set -euo pipefail
+          openssl ecparam -name prime256v1 -genkey -noout -out /tmp/test.key
+          openssl req -x509 -new -key /tmp/test.key -out /tmp/test.crt -subj "/CN=bing.com" -days 1
+          cat << 'EOF' > /tmp/sb_test.json
+          {
+            "log": {"level": "warn"},
+            "experimental": {
+              "v2ray_api": {
+                "listen": "127.0.0.1:10085",
+                "stats": {
+                  "enabled": true,
+                  "inbounds": ["hy2-in"],
+                  "users": ["u_admin", "u_1"]
+                }
+              }
+            },
+            "inbounds": [
+              {
+                "type": "hysteria2",
+                "tag": "hy2-in",
+                "listen": "127.0.0.1",
+                "listen_port": 18443,
+                "users": [
+                  {"name": "u_admin", "password": "testpass_admin"},
+                  {"name": "u_1", "password": "testpass_u1"}
+                ],
+                "tls": {
+                  "enabled": true,
+                  "certificate_path": "/tmp/test.crt",
+                  "key_path": "/tmp/test.key"
+                }
+              }
+            ],
+            "outbounds": [{"type": "direct", "tag": "direct"}]
+          }
+          EOF
+          ./dist/amd64/sing-box check -c /tmp/sb_test.json
+          ./dist/amd64/sing-box run -c /tmp/sb_test.json >/tmp/sb.log 2>&1 &
+          SB_PID=$!
+          trap 'kill $SB_PID 2>/dev/null || true' EXIT
+          sleep 2
+          printf '\x00\x00\x00\x00\x02\x10\x01' > /tmp/req.bin
+          curl -sS --http2-prior-knowledge \
+            -D /tmp/resp.hdr \
+            -o /tmp/resp.bin \
+            -H "Content-Type: application/grpc" \
+            -H "TE: trailers" \
+            --data-binary @/tmp/req.bin \
+            http://127.0.0.1:10085/v2ray.core.app.stats.command.StatsService/QueryStats
+          grep -qi "^HTTP/2 200" /tmp/resp.hdr
+
+      - name: Package tarballs & SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          tar -C dist/amd64 -czf sing-box-linux-amd64.tar.gz sing-box
+          tar -C dist/arm64 -czf sing-box-linux-arm64.tar.gz sing-box
+          cp dist/amd64/sing-box sing-box-linux-amd64
+          cp dist/arm64/sing-box sing-box-linux-arm64
+          sha256sum \
+            sing-box-linux-amd64 \
+            sing-box-linux-arm64 \
+            sing-box-linux-amd64.tar.gz \
+            sing-box-linux-arm64.tar.gz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ inputs.version || 'v1.14.6' }}
+        run: |
+          set -euo pipefail
+          if gh release view "$VER" -R "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$VER" -R "${{ github.repository }}" \
+              sing-box-linux-amd64.tar.gz \
+              sing-box-linux-arm64.tar.gz \
+              SHA256SUMS.txt --clobber
+          else
+            gh release create "$VER" -R "${{ github.repository }}" \
+              sing-box-linux-amd64.tar.gz \
+              sing-box-linux-arm64.tar.gz \
+              SHA256SUMS.txt \
+              --title "sing-box-lite $VER" \
+              --notes "Minimal static server build (linux/amd64 & linux/arm64) from SagerNet/sing-box $VER with tags: with_quic,with_utls,with_wireguard,with_v2ray_api"
+          fi
