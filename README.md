@@ -5,9 +5,9 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](#4-本地执行环境)
-[![Runtime Memory](https://img.shields.io/badge/Container_RAM-~12MB_on_128MB_Alpine-success.svg)](#核心架构亮点)
+[![Runtime Memory](https://img.shields.io/badge/Container_RAM-~12MB_on_128MB_Alpine-success.svg)](#-%E4%B8%BA%E4%BB%80%E4%B9%88%E5%81%9A%E8%BF%99%E5%A5%97%E6%96%B9%E6%A1%88%E6%A0%B8%E5%BF%83%E6%9E%B6%E6%9E%84%E4%BA%AE%E7%82%B9)
 
-**Sharizilla-NatNet** 受经典轻量级神经网络（如 `MobileNet` / `ResNet`）前向传播拓扑启发，将跨境网络链路解耦为极简高效的三层结构，专为 **\$0.10 ~ \$0.50/月 的 96MB~128MB 超微型 NAT 容器** 与 **Cloudflare Free 边缘网络** 打造：
+**Sharizilla-NatNet** 将跨境网络链路解耦为极简高效的三层结构，专为 **\$0.10 ~ \$0.50/月 的 96MB~128MB 超微型 NAT 容器** 与 **Cloudflare Free 边缘网络** 打造：
 
 ```text
 [控制面 Control Plane]
