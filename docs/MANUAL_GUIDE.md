@@ -14,7 +14,7 @@
 在本地电脑（Windows PowerShell / macOS / Linux 终端）执行：
 
 ```bash
-git clone https://github.com/Sanicey/Sharizilla-NatNet.git
+git clone https://github.com/Sharizilla/Sharizilla-NatNet.git
 cd Sharizilla-NatNet
 
 # 安装极简 Python 依赖 (paramiko, requests, PyYAML)

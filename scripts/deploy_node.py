@@ -68,7 +68,7 @@ HY2_PORT_BANDS = [
     (62100, 64500),
 ]
 
-DEFAULT_SINGBOX_LITE_REPO = "Sanicey/Sharizilla-NatNet"
+DEFAULT_SINGBOX_LITE_REPO = "Sharizilla/Sharizilla-NatNet"
 DEFAULT_SINGBOX_LITE_VERSION = "v1.14.6"
 SINGBOX_CACHE_ROOT = os.path.join(PROJECT_ROOT, "cache", "sing-box-lite")
 V2RAY_API_LISTEN = "127.0.0.1:10085"

@@ -29,7 +29,7 @@
 将下方代码块完整复制，在末尾替换/粘贴你的实际参数后发送给 AI 助手即可启动全自动部署：
 
 ```markdown
-请你帮我全自动部署开源项目 `Sharizilla-NatNet`（仓库地址：`https://github.com/Sanicey/Sharizilla-NatNet.git`）。
+请你帮我全自动部署开源项目 `Sharizilla-NatNet`（仓库地址：`https://github.com/Sharizilla/Sharizilla-NatNet.git`）。
 
 ### 执行要求与安全红线：
 1. 先克隆仓库到当前工作目录，安装 `requirements.txt` 依赖，并仔细阅读仓库根目录的 `SKILL.md`、`README.md` 与 `natnet.py --help`。
