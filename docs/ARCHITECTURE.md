@@ -93,8 +93,8 @@ Cloudflare 默认对托管域名开启 **ECH (Encrypted Client Hello)**，会在
 ## 4. 跨国链式中转与零进程 WARP IPv6 解锁
 
 ### 4.1 为什么默认采用「第一跳 UDP Hy2 + 第二跳 TCP VLESS-Reality」？
-- **第一跳（大陆 $\rightarrow$ 亚太近邻入口）**：跨网跨境丢包与 UDP 流控最严重，使用 **Hysteria 2 + 10 端口跳跃 + Brutal** 抢占带宽抗丢包（并根据容器内核 UDP 缓冲区与地域智能收敛客户端声明速率防爆缓冲）。
-- **第二跳（亚太入口 $\rightarrow$ 欧美廉价落地）**：走国际高速骨干网，若再套一层 Hysteria 2 会造成 **UDP-over-UDP 双层 Brutal 拥塞控制互相踩踏**。因此默认采用无 `flow` 流控锁的 **VLESS-Reality (TCP)** 作为内层隧道（单层拥塞控制效率最高）；同时支持额外挂载一条单端口 `--proto hy2` 链式节点作为纯 UDP 备份，防范共享宿主机偶发 TCP 转发中断。
+- **第一跳（大陆 → 亚太近邻入口）**：跨网跨境丢包与 UDP 流控最严重，使用 **Hysteria 2 + 10 端口跳跃 + Brutal** 抢占带宽抗丢包（并根据容器内核 UDP 缓冲区与地域智能收敛客户端声明速率防爆缓冲）。
+- **第二跳（亚太入口 → 欧美廉价落地）**：走国际高速骨干网，若再套一层 Hysteria 2 会造成 **UDP-over-UDP 双层 Brutal 拥塞控制互相踩踏**。因此默认采用无 `flow` 流控锁的 **VLESS-Reality (TCP)** 作为内层隧道（单层拥塞控制效率最高）；同时支持额外挂载一条单端口 `--proto hy2` 链式节点作为纯 UDP 备份，防范共享宿主机偶发 TCP 转发中断。
 
 ### 4.2 零常驻内存救活“送中”IP（内嵌 `warp-ep`）
 当超廉价落地机 IPv4 被 Google/Gemini 误判送中时，无需安装吃掉 60MB+ 内存的官方 `warp-cli`：引擎直接利用 `sing-box` 内嵌 WireGuard Endpoint 建立基于 IPv4 UDP 的双栈隧道，对 `warp-user` 的 Google/Gemini 域名通过隧道内 `dns-warp` 解析为干净的 **Cloudflare WARP IPv6 (`2a09:bac1:...`)** 出站，小鸡无需拥有原生 IPv6 且内存增量几乎为零。
