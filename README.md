@@ -5,58 +5,77 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](#4-本地执行环境)
-[![Runtime Memory](https://img.shields.io/badge/Container_RAM-~12MB_on_128MB_Alpine-success.svg)](#-%E4%B8%BA%E4%BB%80%E4%B9%88%E5%81%9A%E8%BF%99%E5%A5%97%E6%96%B9%E6%A1%88%E6%A0%B8%E5%BF%83%E6%9E%B6%E6%9E%84%E4%BA%AE%E7%82%B9)
+[![Runtime Memory](https://img.shields.io/badge/Container_RAM-~12MB_on_128MB_Alpine-success.svg)](#-%E4%B8%BA%E4%BB%80%E4%B9%88%E9%80%89%E6%8B%A9%E8%BF%99%E5%A5%97%E8%B7%AF%E7%BA%BF)
+[![System Architecture](https://img.shields.io/badge/%F0%9F%8F%97%EF%B8%8F_Architecture-%E5%AE%8C%E6%95%B4%E6%8A%80%E6%9C%AF%E6%9E%B6%E6%9E%84%E8%AF%A6%E8%A7%A3-8A2BE2.svg)](docs/ARCHITECTURE.md)
 
-**Sharizilla-NatNet** 将跨境网络链路解耦为极简高效的三层结构，专为 **\$0.10 ~ \$0.50/月 的 96MB~128MB 超微型 NAT 容器** 与 **Cloudflare Free 边缘网络** 打造：
+**Sharizilla-NatNet** 将订阅控制面托管于免费的 **Cloudflare Edge**，将代理数据面运行在 **\$0.10 ~ \$0.50/月的超微型 NAT 容器** 上，打造一套「铁打的私有门户、流水的廉价节点」全自动组网方案。
 
-```text
-[控制面 Control Plane]
-  纯净主域名 (NS 托管 Cloudflare · 强制 ECH=off · WAF + 15次/10s 防爆破限频)
-         │
-         ▼
-  Cloudflare Worker (sub-portal) + Workers KV (PORTAL_KV · 全 secret_text 加密零明文源码)
-         ├── 下发一人一密动态订阅 (/sing-box.json · /clash.yaml · /shadowrocket.yaml · /sub.txt)
-         └── 接收节点 1h 增量 HMAC 流量上报 (/api/metrics · 空闲 0 请求) & 渲染 /admin 审计看板
+---
 
-[数据面 Data Plane — 类神经网络三层前向拓扑]
-  [输入层 Client] ──(纯 UDP Hysteria2 · 10 离散端口跳跃抗 QoS · SPKI 指纹钉扎)──▶ [隐藏跳板层 Entry NAT]
-                                                                                 (亚太近邻优化直连小鸡)
-                                                                                          │
-                                       (海外骨干网 detour / dialer-proxy 链式中转) ─────────┘
-                                                           │
-                                                           ▼
-                                              [输出激活层 Exit NAT / VPS]
-                                     (VLESS-Reality 无流控锁 / Hy2 纯 UDP 热备)
-                                     (欧美超廉价原生纯净 IP + 可选内嵌 WARP IPv6 防送中)
+## 🚀 快速开始与核心入口
+
+| 导航入口 | 适用场景与内容说明 | 直达链接 |
+| :--- | :--- | :--- |
+| 🛠️ **手动填表一键执行** | 照单填完 `.env` 与 `bootstrap.yaml`，一行 `python natnet.py bootstrap` 全自动跑通 CF 加固、发门户、装小鸡与跨国组链（亦支持分步命令操作）。 | 👉 **[《手动部署完整指南》](docs/MANUAL_GUIDE.md)** |
+| 🤖 **丢给 AI 全自动执行** | **免手抄离散端口！** 内置一键引导 Prompt 与标准 [`SKILL.md`](SKILL.md)，直接把 CF Token、独角鲸云 Key 或任意 NAT 面板文本粘贴给 AI 自动完成选机、部署与长期运维。 | 👉 **[《AI 全托管执行指南》](docs/AI_AGENT_GUIDE.md)** |
+| 🏗️ **完整项目技术架构** | 深入图解「控制面/数据面解耦」、加密分片门户、10 端口跳跃、跨国链式路由、内嵌 WARP 解锁与零常驻流量计量原理。 | 👉 **[《全景技术架构详解》](docs/ARCHITECTURE.md)** |
+
+---
+
+## ✨ 为什么选择这套路线？
+
+- 🔄 **换机不换订阅（IP 被封 30 秒无感复活）**：控制面与节点彻底解耦。几毛钱的廉价 NAT 小鸡一旦 IP 被封或线路劣化，随时销毁重开跑一行命令热同步至 Cloudflare 门户——**自己与亲友的所有设备永久无需重导配置，刷新订阅即刻恢复**。
+- 🪶 **极致轻量化（96MB~128MB 小容器稳跑）**：摒弃动辄吃几百 MB 内存的重型面板，采用静态裁剪内核 `sing-box-lite` + 零常驻定时脚本，**运行时物理内存仅占 `~12MB`**，彻底告别超微容器 OOM。
+- 🔒 **全加密私有门户（告别高危 Gist 与公开订阅转换）**：订阅服务运行在你自己的 Cloudflare Worker，节点密码与白名单全量经 `secret_text` 加密存储（源码零明文），内置**一人一密独立月流量账单**与**境外 IP 防泄露告警**。
+- 🚀 **大陆跳跃抗 QoS + 海外链式救活廉价原生 IP**：大陆入口纯 UDP Hysteria 2 十端口离散跳跃抗流控；海外通过 `detour` 链式中转拉起 \$0.10/月的欧美垃圾线路原生解锁机（自带内嵌 WARP IPv6 零内存救活“送中”IP）。
+- 🔌 **全商家双模通吃**：既原生集成**独角鲸云 API**（市场防坑筛选、三网测速、自动开端口），也支持**任意第三方普通 SSH NAT / 独立 VPS**（含 1:1 端口段无特权多端口直监，兼容 Alpine 与 Debian/Ubuntu）。
+
+---
+
+## 🏗️ 全栈技术架构总览
+
+[![点击查看完整技术架构详解](https://img.shields.io/badge/%F0%9F%93%90_%E7%82%B9%E5%87%BB%E9%98%85%E8%AF%BB-%E5%AE%8C%E6%95%B4%E9%A1%B9%E7%9B%AE%E6%8A%80%E6%9C%AF%E6%9E%B6%E6%9E%84%E7%99%BD%E7%9A%AE%E4%B9%A6_(ARCHITECTURE.md)-6f42c1?style=for-the-badge)](docs/ARCHITECTURE.md)
+
+```mermaid
+flowchart TB
+    subgraph Client["📱 终端客户端层 (永久固定订阅域名)"]
+        Apps["sing-box 1.14+ / Clash Mihomo / Shadowrocket / v2rayN"]
+    end
+
+    subgraph ControlPlane["☁️ Cloudflare 边缘控制面 (零代理流量 · 源码零明文)"]
+        Zone["纯净主域名 Zone (强制 ECH=off · HSTS · WAF · 15次/10s 限频)"]
+        Worker["sub-portal Worker (Encrypted secret_text 动态渲染一人一密订阅)"]
+        KV[("PORTAL_KV (按月分桶流量账单 & 7d 境外 IP 泄露审计)")]
+        Zone --> Worker
+        Worker <--> KV
+    end
+
+    subgraph DataPlane["⚡ 超微 NAT 容器数据面 (~12MB RAM · 随时低成本换机热替换)"]
+        Entry["🇯🇵/🇭🇰/🇸🇬 亚太优化入口 NAT (纯 UDP Hy2 · 10端口离散跳跃 · SPKI 指纹钉扎)"]
+        Exit["🇺🇸/🇪🇺 海外廉价落地 NAT/VPS (VLESS-Reality TCP / Hy2 热备)"]
+        WARP["🌐 可选内嵌 WireGuard (Zero Trust WARP IPv6 零进程防送中)"]
+        Entry ==>|"海外骨干网 detour / dialer-proxy 链式中转"| Exit
+        Exit -.->|"Google / Gemini 域名按需分流"| WARP
+    end
+
+    subgraph Ops["🛠️ 本地自动化与云端透明构建"]
+        CLI["natnet.py 统一 CLI / AI Agent Skill"]
+        GH["GitHub Actions (从 SagerNet/sing-box 官方源码自动构建 sing-box-lite)"]
+        GH -.->|"SHA256 校验拉取"| CLI
+    end
+
+    Apps -->|"1. 国内直连拉取订阅 (3网段清洁CF IP容灾)"| Zone
+    Apps ==>|"2. 大陆抗流控加密数据流"| Entry
+    Exit ==>|"3. 原生纯净 IP 出站"| Internet(("🌍 Global Internet"))
+    Entry -.->|"4. 1h 增量 HMAC 上报 (空闲 0 请求)"| Worker
+    Exit -.->|"4. 1h 增量 HMAC 上报 (空闲 0 请求)"| Worker
+    CLI -->|"API 自动编排"| ControlPlane
+    CLI -->|"SSH 免密加固部署"| DataPlane
 ```
 
----
-
-## 🚀 选择你的启动方式（双通道直达）
-
-无论你习惯自己掌控每一行配置，还是希望直接把面板信息丢给 AI 全自动搞定，底层均共用同一套幂等引擎：
-
-| 模式入口 | 适用人群与体验特点 | 直达链接 |
-| :--- | :--- | :--- |
-| 🛠️ **通道一：手动填表一键执行** | 照单填完 `.env` 与 `bootstrap.yaml` 两份模板，运行一行 `python natnet.py bootstrap` 自动跑完 CF 加固、建 KV、发门户、装小鸡与跨国组链（亦支持分步子命令精细操作）。 | 👉 **[阅读《手动部署完整指南》(MANUAL_GUIDE.md)](docs/MANUAL_GUIDE.md)** |
-| 🤖 **通道二：直接丢给 AI 自动执行** | **免手抄离散端口！** 内置即粘即用的引导 Prompt 与标准 [`SKILL.md`](SKILL.md)。直接把你的 CF Token、独角鲸云 Key 或任意 NAT 商家面板杂乱文本丢给 Claude Code / Antigravity / Cursor，由 AI 自动提取端口池、选机测速、全栈部署并留存为长期运维管家。 | 👉 **[阅读《AI 全托管执行指南》(AI_AGENT_GUIDE.md)](docs/AI_AGENT_GUIDE.md)** |
-
----
-
-## ✨ 为什么做这套方案？（核心架构亮点）
-
-1. **压榨 96MB~128MB 超微容器极限，拒绝重型面板 OOM**
-   - 自动静态编译并校验仅保留 `quic / utls / wireguard / v2ray_api` 的瘦身内核 `sing-box-lite`（兼容 `amd64` 与 `arm64`），配合 `GOMEMLIMIT` 无感防 OOM 软气囊，**运行时常驻物理内存仅 `10~15 MB`**。
-   - **0 Python / 0 Agent 常驻流量统计**：复用系统自带 `crond`，每小时运行纯 POSIX `sh` + `curl --http2-prior-knowledge` + `od`/`awk` 解码 gRPC Protobuf 增量字节，无流量时静默跳过（0 网络请求、0 KV 写入）。
-2. **彻底告别高危 GitHub Gist 与第三方公开订阅转换**
-   - 订阅控制面运行在你自己账号下的 Cloudflare Worker，所有节点密码、白名单与密钥均通过 **Cloudflare Encrypted `secret_text`** 注入（超 `4.5KB` 自动按 UTF-8 安全分片），即便源码被 API 读取也**零明文泄露**。
-   - 内置**一人一密动态分发**：给家人或朋友开通白名单时（`natnet.py user add`），每台小鸡自动为其派生独立的 Hy2 密码与 VLESS UUID，并在 `/admin` 后台独立统计每人月流量及 **7 天境外 IP 订阅防泄露告警**。
-3. **大陆免裸 TCP 直连 + 海外跨国链式拉起廉价原生 IP**
-   - 大陆入口层默认仅暴露纯 UDP **Hysteria 2（10 端口离散跳跃 + Brutal 抗丢包 + ECDSA P-256 证书指纹钉扎）**，避开 NAT 小鸡极易被封禁的大陆入向 TCP。
-   - 海外落地层通过客户端原生 `detour` / `dialer-proxy` 在海外高速转发至 `VLESS-Reality`（或纯 UDP `Hy2` 热备），让你用 \$0.10/月的偏远欧美垃圾线路小鸡也能跑出亚太直连级的低延迟与原生全绿解锁。
-4. **双模 VPS 兼容：独角鲸云全自动 API + 任意第三方 SSH NAT 通吃**
-   - **独角鲸云 (Narwhal Cloud)**：支持 API 市场防坑筛选、中国三网测速、防封蹲守买机及自动申请端口映射。
-   - **任意其他 NAT / 普通独立 VPS**：无需任何云厂商 API！无论是常见的 **1:1 内外同端口段 NAT**（如 `40101-40110`，无需容器具备 `iptables` 特权即可多端口直监）还是异端口 DNAT 映射，覆盖 **Alpine (OpenRC)** 与 **Debian / Ubuntu (systemd)** 一键部署。
+> [!NOTE]
+> **关于本仓库 Releases 中 `sing-box-lite` 预编译内核的透明说明**：  
+> 上游 `SagerNet/sing-box` 官方发布的预编译包默认**未编入 `with_v2ray_api` 模块**（无法支持一人一密流量统计）且包含大量客户端冗余组件。本仓库右侧 Releases 中的 `sing-box-lite` **绝非本地手工黑盒打包**，而是由仓库公开的 [`.github/workflows/build-singbox-lite.yml`](.github/workflows/build-singbox-lite.yml) 在 GitHub 官方云端直接拉取 `SagerNet/sing-box` 官方源码静态裁剪构建（仅保留 `quic / utls / wireguard / v2ray_api`，构建日志与 `SHA256SUMS.txt` 全公开可查）。你也可以随时 Fork 本仓库自行触发 Actions 编译并在 `.env` 中修改 `SINGBOX_LITE_REPO` 指向自己的仓库。
 
 ---
 
@@ -65,7 +84,7 @@
 在点击上方「手动指南」或「AI 指南」开跑前，请提前准备好以下 4 项基础原料：
 
 ### 1. 域名与 Cloudflare 控制面准备（必选，约 \$1~\$2/年）
-- **未墙纯净域名 1 个**：可在 Spaceship、Namesilo、 Porkbun 等注册一个冷门后缀或普通 `.xyz` / `.top` 域名。由于该域名用于国内客户端直连拉取订阅及小鸡上报流量，**请确保域名未被 GFW 污染**。
+- **未墙纯净域名 1 个**：可在 Spaceship、Namesilo、Porkbun 等注册一个冷门后缀或普通 `.xyz` / `.top` 域名。由于该域名用于国内客户端直连拉取订阅及小鸡上报流量，**请确保域名未被 GFW 污染**。
 - **托管至 Cloudflare（免费计划即可）**：注册 Cloudflare 账号，添加该域名并按提示修改域名注册商处的 Nameservers (NS) 指向 Cloudflare，等待状态变为 `Active`。
   > ⚠️ **两条铁律**：  
   > 1. **严禁将任何 VPS 代理节点的连接 IP 开启 Cloudflare CDN 小云朵 (`Proxied`)**！本项目仅用 Worker 托管订阅控制面，代理数据面全部直连小鸡公网 IP。  
@@ -102,7 +121,7 @@
 
 ## 📱 门户生成的多端订阅端点一览
 
-部署完成后，访问 `https://sub.<你的域名>/?token=<白名单Token>` 即可打开带离线二维码与赛博拓扑状态页的私有控制台，支持以下全部现代客户端：
+部署完成后，访问 `https://sub.<你的域名>/?token=<白名单Token>` 即可打开带离线二维码与拓扑状态页的私有控制台，支持以下全部现代客户端：
 
 | 订阅路径 | 适用客户端 | 核心特性 |
 | :--- | :--- | :--- |
@@ -124,7 +143,7 @@ python natnet.py bootstrap --show-secrets
 # 2. 单独初始化 Cloudflare 控制面（自动查 ID、建 PORTAL_KV、关 ECH、发门户）
 python natnet.py init --show-secrets
 
-# 3. 部署节点（模式 A：独角鲸云 API 自动开端口 / 模式 B：任意普通 SSH NAT 机）
+# 3. 部署或更换节点（IP 被封后换新机重跑此步，客户端刷一下订阅即恢复！）
 python natnet.py deploy-vpn <VM_UUID> --label "🇯🇵 日本"
 python natnet.py deploy-ssh --host 198.51.100.20 --ssh-port 41022 --password "xxx" --udp-ports "41001-41010" --enable-vless-exit --vless-port 41020 --label "🇺🇸 美南" --region US
 
@@ -144,6 +163,7 @@ python natnet.py audit
 
 ## 📚 文档导航
 
+- 🏗️ **[完整项目技术架构详解 (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)**：控制面/数据面解耦、加密分片、端口跳跃与零常驻计费白皮书。
 - 🛠️ **[手动部署完整指南 (`docs/MANUAL_GUIDE.md`)](docs/MANUAL_GUIDE.md)**：从零申请到一键上线的分步实操手册。
 - 🤖 **[AI 全托管执行指南 (`docs/AI_AGENT_GUIDE.md`)](docs/AI_AGENT_GUIDE.md)**：直接复制给 AI 编程助手的自动化部署 Prompt 与长期 Skill 挂载方法。
 - 🌐 **[IP“送中”治理：内嵌 Zero Trust WARP IPv6 分流指南 (`docs/WARP_IPV6_GUIDE.md`)](docs/WARP_IPV6_GUIDE.md)**：在 128MB 无原生 IPv6 容器上零内存开销解锁 Google / Gemini。
